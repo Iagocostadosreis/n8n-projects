@@ -1,0 +1,1254 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "2cd0c0d9-007b-804c-8b45-d0bb3b97dd50",
+          "mode": "list",
+          "cachedResultName": "mjmj",
+          "cachedResultUrl": "https://www.notion.so/2cd0c0d9007b804c8b45d0bb3b97dd50"
+        },
+        "returnAll": true,
+        "options": {
+          "sort": {
+            "sortValue": [
+              {
+                "key": "Order|rich_text",
+                "direction": "ascending"
+              }
+            ]
+          }
+        }
+      },
+      "id": "5b4ff849-3bcb-4083-ae45-f7a137f8d2b1",
+      "name": "Buscar Temas",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [
+        -720,
+        576
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "j99DBpsWyDOjpUem",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "// --- Captura os dados vindos dos nodes anteriores ---\n// Pega todos os temas buscados no Notion\nconst temas = $items('Buscar Temas').map(item => item.json);\n\n// Pega o registro de controle (onde está salvo o índice atual)\nconst controle = $items('Buscar Controle')[0].json;\n\n// --- Lógica principal ---\n// Lê o valor do campo \"property_numero\" (retornado pelo Notion)\nconst indiceAtual = parseInt(controle[\"property_numero\"]);\n\n// Calcula o próximo índice (loop infinito)\nconst proximoIndice = (indiceAtual + 1) % temas.length;\n\n// Seleciona o tema correspondente ao índice atual\nconst temaSelecionado = temas[indiceAtual][\"property_item\"];\n\n// --- Retorno para o próximo node ---\nreturn [{\n  json: {\n    tema: temaSelecionado,       // Nome do tema atual\n    indice: proximoIndice,       // Próximo índice que será salvo no Notion\n    paginaControleId: controle.url // ID da página do banco \"Controle\"\n  }\n}];\n"
+      },
+      "id": "ac3a992a-d9d4-412e-9fc8-912efd8e1814",
+      "name": "Selecionar Tema",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        -272,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $json.paginaControleId }}",
+          "mode": "url"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "numero|number",
+              "numberValue": "={{ $json.indice }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "34cfaa56-e873-42a2-a8bb-3359fc83e976",
+      "name": "Atualizar Controle",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [
+        -48,
+        672
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "j99DBpsWyDOjpUem",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "// Pega o tema que foi gerado no node \"Selecionar Tema\"\nconst tema = $('Selecionar Tema').item.json.tema;\n\n// Retorna o tema atual e uma mensagem personalizada\nreturn [{\n  json: {\n    tema_atual: tema,\n    mensagem: `O tema atual é: ${tema}`\n  }\n}];\n"
+      },
+      "id": "80f9d7c7-f5a9-416a-8e3d-71719d6495db",
+      "name": "Usar Tema",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "23f0c0d9-007b-805f-9fcc-fda4aa311d94",
+          "mode": "list",
+          "cachedResultName": "controle",
+          "cachedResultUrl": "https://www.notion.so/23f0c0d9007b805f9fccfda4aa311d94"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "b20bd14c-d57d-4551-a759-26110ef31aa9",
+      "name": "Buscar Controle",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [
+        -496,
+        576
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "j99DBpsWyDOjpUem",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Generate a creative title for an image using this sentence:{{ $json.tema_atual }}\n\nreturn only the title.",
+        "options": {
+          "systemMessage": "You are an experienced photographer and illustrator, specialized in creating creative suggestions of high editorial quality,"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        176,
+        480
+      ],
+      "id": "a234e606-b275-428c-8182-da8a9b4827b9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "llava:13b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        256,
+        704
+      ],
+      "id": "d09e46b8-ce7b-45e3-b2a3-7cc77c7a373b",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "xSp9EDoZd8Skeexw",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "block",
+        "blockId": {
+          "__rl": true,
+          "value": "1b00c0d9007b806a9623f2c852e83b05",
+          "mode": "id"
+        },
+        "blockUi": {
+          "blockValues": [
+            {
+              "type": "heading_1",
+              "textContent": "={{ $('Selecionar Tema').item.json.indice }} {{ $('AI Agent').item.json.output }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        576
+      ],
+      "id": "adf08610-4f8b-4876-a15c-1013b5a64fb8",
+      "name": "Append a block",
+      "credentials": {
+        "notionApi": {
+          "id": "j99DBpsWyDOjpUem",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 3
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -944,
+        576
+      ],
+      "id": "65f5700b-f4a0-45ed-9ea8-e4511e4e6ce7",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e444c105-9e62-4cb8-843c-3a86e21bbf4a",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "1000",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        480
+      ],
+      "id": "022ead8c-e265-4d0e-adae-9b4ad322a39a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "function limparSeparadoresUIVision(texto) {\n  return texto\n    // remove quebras de linha e tabs\n    .replace(/[\\n\\r\\t]/g, ' ')\n\n    // remove separador principal do UI.Vision\n    .replace(/\\|/g, ' ')\n\n    // remove aspas perigosas\n    .replace(/[\"']/g, '')\n\n    // remove ponto e vírgula\n    .replace(/;/g, '')\n\n    // normaliza espaços\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nreturn items.map(item => {\n  item.json.texto_ui_vision = limparSeparadoresUIVision($input.first().json.output);\n  return item;\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        576
+      ],
+      "id": "081f3ad7-0c70-456d-a587-c060830c1566",
+      "name": "limparSeparadoresUIVision"
+    },
+    {
+      "parameters": {
+        "command": "=\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" \"file:///C:/Users/mmmmm/Downloads/ui.vision%20(1).html?direct=1&macro=iug.json&close=1&cmd_var1={{ encodeURIComponent($json.texto_sem_numeros) }}&savelog=C:/logs/log.txt\""
+      },
+      "name": "Chamar UI.Vision",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1904,
+        576
+      ],
+      "id": "82c98db7-7405-4109-b147-619400b4c4ae",
+      "notes": "macro que faz o donwload de arquivos da internet"
+    },
+    {
+      "parameters": {
+        "jsCode": "function removerNumeros(texto) {\n  if (!texto || typeof texto !== 'string') {\n    return '';\n  }\n\n  return texto\n    .replace(/\\d+/g, '')     // remove números\n    .replace(/\\s+/g, ' ')    // normaliza espaços\n    .trim();\n}\n\nreturn items.map(item => {\n  const textoOriginal =\n    item.json.texto_ui_vision ??\n    item.json.frase ??\n    item.json.texto ??\n    '';\n\n  item.json.texto_sem_numeros = removerNumeros($input.first().json.results[0].heading_1.text[0].text.content);\n  return item;\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        576
+      ],
+      "id": "f0fc4e0e-b04d-45c8-a648-285e459d52be",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "list",
+        "recursive": true
+      },
+      "type": "n8n-nodes-base.ftp",
+      "typeVersion": 1,
+      "position": [
+        2352,
+        576
+      ],
+      "id": "79deb271-014f-4c2e-a2f7-b59612cfaad8",
+      "name": "FTP",
+      "credentials": {
+        "ftp": {
+          "id": "uDKp58TB7u3gSn35",
+          "name": "FTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "path": "={{ $json.caminho }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.ftp",
+      "typeVersion": 1,
+      "position": [
+        3248,
+        576
+      ],
+      "id": "be47c761-1a73-4a41-acfd-0f36d2467443",
+      "name": "FTP1",
+      "credentials": {
+        "ftp": {
+          "id": "uDKp58TB7u3gSn35",
+          "name": "FTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "value": "llava:13b",
+          "mode": "list",
+          "cachedResultName": "llava:13b"
+        },
+        "text": "Analyze whether the image is consistent, free from distortions, and determine if it is coherent with the title and if it can be approved according to Adobe Stoke guidelines.\n\nAnswer only with 'yes' or 'no'.\n\nText: {{ $item(\"0\").$node[\"Usar Tema\"].json[\"tema_atual\"] }}\n",
+        "options": {
+          "system": "You should always include 'sim' or 'nao'.",
+          "format": "json"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.ollama",
+      "typeVersion": 1,
+      "position": [
+        3696,
+        576
+      ],
+      "id": "16018ca8-8d19-4934-92c8-19191bd1c56e",
+      "name": "Analyze image",
+      "credentials": {
+        "ollamaApi": {
+          "id": "xSp9EDoZd8Skeexw",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Recupera lista antiga (do Data Store)\nconst processed = $('If row does not exist').item.json.value || [];\n\n// Filtra apenas os novos arquivos\nreturn items.filter(item => !processed.includes(item.json.path));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3024,
+        576
+      ],
+      "id": "bfa19351-660c-40ce-affd-e4f5de45bbf0",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Generate a prompt in ENGLISH based on this example:{{ $json.output }}. The prompt should describe the main subject, its action or pose (if relevant), the environment, the stylization (watercolor, ink, digital painting, vector, mixed media, etc.), the color palette, the perspective, and the artistic technique. Maintain a high standard of professional editorial quality. If the image includes text, words, or letters, omit them; replace them with icons or lines that preserve the context.",
+        "options": {
+          "systemMessage": "You are an experienced photographer and illustrator, specialized in creating creative suggestions of high editorial quality, Do not include recognizable faces. Present only the concise, created phrase, ready to be inserted into the generator, without explanations, titles, or additional text; summarize to less than 1000 characters."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        528,
+        480
+      ],
+      "id": "e1f5f68d-02fc-4b94-b674-ae6387ef8cc7",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "model": "llava:13b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        608,
+        704
+      ],
+      "id": "216772b8-2bb8-4ca0-ab29-49d87624754a",
+      "name": "Ollama Chat Model2",
+      "credentials": {
+        "ollamaApi": {
+          "id": "xSp9EDoZd8Skeexw",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('AI Agent2').item.json.output }}",
+        "options": {
+          "systemMessage": "Summarize to a minimum of 1000 characters and add nothing more than a concise, short phrase ready to be inserted into the generator, without explanations, titles, or additional text."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1104,
+        176
+      ],
+      "id": "7b4714f7-4025-41ca-914e-a0d31d324a8b",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": "ministral-3:latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        400
+      ],
+      "id": "7408aca6-5e08-46a6-abdf-9ec895fd102b",
+      "name": "Ollama Chat Model3",
+      "credentials": {
+        "ollamaApi": {
+          "id": "xSp9EDoZd8Skeexw",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "668d1999-8df7-4e3e-8718-512c72abbc51",
+              "leftValue": "={{ $json.content }}",
+              "rightValue": "={{ ($json.content || \"\").toString().trim().toLowerCase().includes(\"yes\") }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3920,
+        576
+      ],
+      "id": "3ff50313-3b21-4380-a932-568597b941e3",
+      "name": "If1",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2128,
+        576
+      ],
+      "id": "363eeeb0-c649-4ce0-8651-35696423fdb2",
+      "name": "Wait",
+      "webhookId": "2f53d176-2091-487f-a9c7-fe11d8c3796d"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=There are 2 variations of this title:{{ $('AI Agent').item.json.output }}\nI want it to return only the titles, not: titles, here are your titles, your titles, Here are the two variations of the title, etc.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        4144,
+        432
+      ],
+      "id": "a14d0c40-5382-4146-a713-ccfd20afc913",
+      "name": "AI Agent3"
+    },
+    {
+      "parameters": {
+        "model": "ministral-3:latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        4224,
+        656
+      ],
+      "id": "a8341345-71e5-4e9d-a746-1c7d630a6b9c",
+      "name": "Ollama Chat Model1",
+      "credentials": {
+        "ollamaApi": {
+          "id": "xSp9EDoZd8Skeexw",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Generate tags for image titles and descriptions from these texts:\ntitle:{{ $item(\"0\").$node[\"Usar Tema\"].json[\"tema_atual\"] }}\n\ndescription:{{ $item(\"0\").$node[\"AI Agent2\"].json[\"output\"] }}\n\nreturn the tags separated by commas and in order of relevance but all together\nreturn only the tegs nothing else like: Tags for the image title, Here are some possible tags for the title and description, tegs, Title Tags, Description Tags, etc.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        4496,
+        432
+      ],
+      "id": "a2bf22f0-90c2-477c-80f2-e800648a4bed",
+      "name": "AI Agent4"
+    },
+    {
+      "parameters": {
+        "model": "ministral-3:latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        4576,
+        656
+      ],
+      "id": "f158b759-2f7e-4036-8929-5b8ca785c70a",
+      "name": "Ollama Chat Model4",
+      "credentials": {
+        "ollamaApi": {
+          "id": "xSp9EDoZd8Skeexw",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ncmSliWiUQRtkjwr",
+          "mode": "list",
+          "cachedResultName": "mkmkm",
+          "cachedResultUrl": "/projects/mEOdh00noRzPbT96/datatables/ncmSliWiUQRtkjwr"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "name",
+              "keyValue": "={{ $json.name }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2576,
+        576
+      ],
+      "id": "6e6406cc-e4eb-4c47-8505-00f0cc4ac0da",
+      "name": "If row does not exist"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "ncmSliWiUQRtkjwr",
+          "mode": "list",
+          "cachedResultName": "mkmkm",
+          "cachedResultUrl": "/projects/mEOdh00noRzPbT96/datatables/ncmSliWiUQRtkjwr"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $('FTP').item.json.name }}",
+            "caminho": "={{ $('FTP').item.json.path }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "caminho",
+              "displayName": "caminho",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2800,
+        576
+      ],
+      "id": "b725a36f-55c1-488b-979d-1eb6d8b741be",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "path": "={{ $('FTP1').item.json.caminho }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.ftp",
+      "typeVersion": 1,
+      "position": [
+        4208,
+        832
+      ],
+      "id": "fc50ca4a-7740-489a-ada5-d4812040550e",
+      "name": "FTP2",
+      "credentials": {
+        "ftp": {
+          "id": "uDKp58TB7u3gSn35",
+          "name": "FTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ncmSliWiUQRtkjwr",
+          "mode": "list",
+          "cachedResultName": "mkmkm",
+          "cachedResultUrl": "/projects/mEOdh00noRzPbT96/datatables/ncmSliWiUQRtkjwr"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "name",
+              "keyValue": "={{ $('FTP1').item.json.name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        4560,
+        832
+      ],
+      "id": "36c9aff0-61da-438b-97f0-94fee6dcd5fa",
+      "name": "Delete row(s)"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "zOZaqzppO0Gk5FYf",
+          "mode": "list",
+          "cachedResultName": "aprovadas",
+          "cachedResultUrl": "/projects/mEOdh00noRzPbT96/datatables/zOZaqzppO0Gk5FYf"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "Filename"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Keywords": "={{ $json.output }}",
+            "Title": "={{ $('AI Agent3').item.json.output }}",
+            "Filename": "={{ $('Code in JavaScript1').item.json.name }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Filename",
+              "displayName": "Filename",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Keywords",
+              "displayName": "Keywords",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Releases",
+              "displayName": "Releases",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        4848,
+        528
+      ],
+      "id": "b1179596-4734-4f1b-8ec8-d8d819bb3903",
+      "name": "Upsert row(s)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Função para renomear .jpeg ou .jpg para .png\nfunction renameToPng(fileName) {\n  if (typeof fileName !== 'string') return fileName;\n  \n  const lower = fileName.toLowerCase();\n  if (lower.endsWith('.jpeg') || lower.endsWith('.jpg')) {\n    // Remove a extensão antiga e adiciona .png\n    return fileName.substring(0, fileName.length - (lower.endsWith('.jpeg') ? 5 : 4)) + '.png';\n  }\n  return fileName;\n}\n\n// Processa cada item individualmente e retorna no formato correto do n8n\nconst newItems = items.map(item => {\n  // Cópia segura dos dados\n  const data = { ...item.json };\n\n  // Tenta encontrar o nome do arquivo em campos comuns\n  let originalName = \n    data.fileName || \n    data.name || \n    data.filename || \n    data.originalName || \n    data.originalname || \n    data.path || \n    '';\n\n  // Aplica a renomeação\n  const newName = renameToPng(originalName);\n\n  // Atualiza o campo que encontrou (ou todos os comuns para garantir)\n  if (data.fileName) data.fileName = newName;\n  if (data.name) data.name = newName;\n  if (data.filename) data.filename = newName;\n  if (data.originalName) data.originalName = newName;\n  if (data.originalname) data.originalname = newName;\n  \n  // Se for path completo (ex: /pasta/arquivo.jpeg), substitui só o nome final\n  if (data.path && data.path.includes('/')) {\n    const parts = data.path.split('/');\n    parts[parts.length - 1] = newName;\n    data.path = parts.join('/');\n  }\n\n  // Retorna o item no formato exato que o n8n espera\n  return {\n    json: data,\n    binary: item.binary ? { ...item.binary } : undefined  // Mantém os binários se existirem\n  };\n});\n\n// É ESSENCIAL retornar o array completo!\nreturn newItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3472,
+        576
+      ],
+      "id": "ae5b08b2-fcfc-480f-a0c5-3c8a96923996",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "content": "# This area is for creating new phrases to create new images.",
+        "height": 736,
+        "width": 1792,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1024,
+        112
+      ],
+      "typeVersion": 1,
+      "id": "d7a51dd5-992b-4f97-b78a-87cd6f9198ed",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "# In this area, we filter and archive phrases.",
+        "height": 736,
+        "width": 1056,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        768,
+        112
+      ],
+      "typeVersion": 1,
+      "id": "601da7c4-d126-4619-82a2-170271ef86cc",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "# macro and folder organization with files",
+        "height": 736,
+        "width": 1792,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1824,
+        112
+      ],
+      "typeVersion": 1,
+      "id": "fe9329b2-bff2-4af7-bd0c-57465d2b52d3",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "# This is for filtering, naming, and organizing the expected files.\n\n### Here I tried to add an AI to filter the most buggy results, but it was so-so.",
+        "height": 896,
+        "width": 1440,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3616,
+        112
+      ],
+      "typeVersion": 1,
+      "id": "01b761b3-275c-43a6-ba1f-6fa06fda5672",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "# In this project, I'm trying to do the whole process with free tools, so there are macros.\n* That's also why we don't have an API, because I was running everything locally.\n* To run this flow, you'll need FTP credentials, which you can either pay for or host.\n* You'll need an AI chat, which you either pay for or host.",
+        "height": 240,
+        "width": 1248
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -992,
+        -128
+      ],
+      "typeVersion": 1,
+      "id": "f6c9421c-c679-4529-82fb-39281b755aef",
+      "name": "Sticky Note4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Buscar Temas": {
+      "main": [
+        [
+          {
+            "node": "Buscar Controle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Selecionar Tema": {
+      "main": [
+        [
+          {
+            "node": "Atualizar Controle",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Usar Tema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualizar Controle": {
+      "main": [
+        []
+      ]
+    },
+    "Buscar Controle": {
+      "main": [
+        [
+          {
+            "node": "Selecionar Tema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Usar Tema": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append a block": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Buscar Temas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "limparSeparadoresUIVision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "limparSeparadoresUIVision": {
+      "main": [
+        [
+          {
+            "node": "Append a block",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chamar UI.Vision": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Chamar UI.Vision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FTP": {
+      "main": [
+        [
+          {
+            "node": "If row does not exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FTP1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "FTP1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze image": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "FTP2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "FTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent3": {
+      "main": [
+        [
+          {
+            "node": "AI Agent4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent4",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent4": {
+      "main": [
+        [
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If row does not exist": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FTP2": {
+      "main": [
+        [
+          {
+            "node": "Delete row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Analyze image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "3dd9bde3-e008-4ecc-89ab-af54ae13d7e8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c03c9933196f86e41d802c56bac969d0f0d898e25fbd8a03028bff8a98938c0e"
+  },
+  "id": "qNR3MN7kshc8wuvk",
+  "tags": []
+}
